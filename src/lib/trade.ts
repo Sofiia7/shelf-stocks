@@ -4,6 +4,7 @@ import { baseClient, readBalances, USDC } from "./chain";
 import { buildRoute, getRoute, type BuiltSwap } from "./kyber";
 import { usMarketOpen } from "./market";
 import { planPurchase, type Address } from "./math";
+import { marketPrices, WETH } from "./prices";
 import { readShelf } from "./shelf";
 import { simulateBatch } from "./simulate";
 
@@ -23,6 +24,8 @@ export type Line = {
   /** What the buyer received when the batch was simulated on a Base node. */
   simulatedOut: string;
   decimals: number;
+  /** Shares of the company the simulated amount stands for (token amount x multiplier). */
+  shares: number;
 };
 
 export type BuyResult = {
@@ -34,7 +37,21 @@ export type BuyResult = {
   skipped: string[];
   marketOpen: boolean;
   thin: string[];
+  /** Rough network fee in USD from the simulated gas, null when unknown. Paid by the buyer in ETH. */
+  networkFeeUsd: number | null;
 };
+
+/** Gas from the dry run times the current Base gas price, in USD. Best effort: null when a price is missing. */
+async function networkFeeUsd(gasUsed: bigint): Promise<number | null> {
+  try {
+    const [gasPrice, prices] = await Promise.all([baseClient().getGasPrice(), marketPrices([WETH])]);
+    const eth = prices.get(WETH)?.usd;
+    if (!eth) return null;
+    return (Number(gasUsed * gasPrice) / 1e18) * eth;
+  } catch {
+    return null;
+  }
+}
 
 function serialize(calls: Call[]) {
   return calls.map((c) => ({ to: c.to, data: c.data, value: c.value.toString() }));
@@ -107,6 +124,7 @@ export async function buildBuy(p: { owner: Address; buyer: Address; amountUsdc: 
           minOut: minOut.toString(),
           simulatedOut: sim.deltas[i].toString(),
           decimals: pos.token.decimals,
+          shares: Number(formatUnits(sim.deltas[i], pos.token.decimals)) * pos.token.multiplier,
         };
       }),
       authorFee: plan.authorFee.toString(),
@@ -115,6 +133,7 @@ export async function buildBuy(p: { owner: Address; buyer: Address; amountUsdc: 
       skipped: plan.skipped.map((t) => byToken.get(t)?.token.symbol ?? t),
       marketOpen: usMarketOpen(),
       thin: plan.swaps.filter((s) => byToken.get(s.token)?.thin).map((s) => byToken.get(s.token)!.token.symbol),
+      networkFeeUsd: await networkFeeUsd(sim.gasUsed),
     };
   }
   throw new TradeError("prices are moving too fast, try again in a minute");
@@ -122,9 +141,10 @@ export async function buildBuy(p: { owner: Address; buyer: Address; amountUsdc: 
 
 export type SellResult = {
   calls: BuyResult["calls"];
-  lines: { symbol: string; amount: string; expectedUsdc: string }[];
+  lines: { symbol: string; shares: number; expectedUsdc: string }[];
   skipped: string[];
   simulatedUsdc: string;
+  networkFeeUsd: number | null;
 };
 
 /** Sells the seller's holdings of every stock on this shelf back to USDC. */
@@ -148,7 +168,11 @@ export async function buildSell(p: { owner: Address; seller: Address; slippageBp
       continue;
     }
     parts.push({ token: pos.token.address, swap });
-    lines.push({ symbol: pos.token.symbol, amount: formatUnits(amount, pos.token.decimals), expectedUsdc: formatUnits(swap.amountOut, 6) });
+    lines.push({
+      symbol: pos.token.symbol,
+      shares: Number(formatUnits(amount, pos.token.decimals)) * pos.token.multiplier,
+      expectedUsdc: formatUnits(swap.amountOut, 6),
+    });
   }
   if (parts.length === 0) throw new TradeError("none of your stocks from this shelf can be sold right now");
   const calls = assembleSellCalls(parts);
@@ -157,5 +181,11 @@ export async function buildSell(p: { owner: Address; seller: Address; slippageBp
     console.warn("sell simulation failed", sim.failedCall, sim.reason);
     throw new TradeError("the sale would fail right now; nothing was sent. Try again in a minute.");
   }
-  return { calls: serialize(calls), lines, skipped, simulatedUsdc: formatUnits(sim.deltas[0], 6) };
+  return {
+    calls: serialize(calls),
+    lines,
+    skipped,
+    simulatedUsdc: formatUnits(sim.deltas[0], 6),
+    networkFeeUsd: await networkFeeUsd(sim.gasUsed),
+  };
 }

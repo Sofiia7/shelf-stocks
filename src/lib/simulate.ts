@@ -6,7 +6,7 @@ import type { Address } from "./math";
 export type Watch = { token: Address; holder: Address };
 
 export type Simulation =
-  | { ok: true; deltas: bigint[] }
+  | { ok: true; deltas: bigint[]; gasUsed: bigint }
   | { ok: false; failedCall: number; reason: string };
 
 /**
@@ -32,5 +32,6 @@ export async function simulateBatch(from: Address, calls: Call[], watch: Watch[]
     const after = results[n + calls.length + i].result as unknown as bigint;
     return after - before;
   });
-  return { ok: true, deltas };
+  const gasUsed = results.slice(n, n + calls.length).reduce((sum, r) => sum + (r.gasUsed ?? 0n), 0n);
+  return { ok: true, deltas, gasUsed };
 }

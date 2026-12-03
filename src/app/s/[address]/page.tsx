@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
+import { io } from "next/cache";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { readShelf, type Position } from "@/lib/shelf";
 import type { Address } from "@/lib/math";
+import { TradePanelLazy as TradePanel } from "./trade-panel-lazy";
 
 const ADDRESS = /^0x[0-9a-fA-F]{40}$/;
 
@@ -35,6 +37,7 @@ async function ShelfView({ params }: { params: Promise<{ address: string }> }) {
   const { address } = await params;
   if (!ADDRESS.test(address)) notFound();
   const owner = address.toLowerCase() as Address;
+  await io(); // the shelf is read live from Base on every request, never baked into the static shell
   const shelf = await readShelf([owner]);
   const readAt = new Date(shelf.readAt);
 
@@ -54,6 +57,8 @@ async function ShelfView({ params }: { params: Promise<{ address: string }> }) {
         <p className="mt-4 text-3xl font-semibold">{usd(shelf.stocksUsd)}</p>
         <p className="text-sm text-zinc-500">in {shelf.positions.length} tokenized stocks</p>
       </header>
+
+      {shelf.positions.length > 0 && <TradePanel owner={owner} buyable={shelf.positions.filter((p) => p.buyable).length} />}
 
       {shelf.positions.length === 0 ? (
         <p className="mt-10 text-zinc-600">This wallet holds no Coinbase tokenized stocks right now.</p>
@@ -123,6 +128,6 @@ function usd(v: number) {
 
 function num(v: number) {
   if (v === 0) return "0";
-  if (v < 0.0001) return v.toExponential(2);
-  return v.toLocaleString("en-US", { maximumFractionDigits: v < 1 ? 6 : 4 });
+  if (v < 1) return v.toLocaleString("en-US", { maximumSignificantDigits: 4 });
+  return v.toLocaleString("en-US", { maximumFractionDigits: 4 });
 }
