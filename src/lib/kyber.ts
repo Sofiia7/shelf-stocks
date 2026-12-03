@@ -5,6 +5,39 @@ import type { Address } from "./math";
 const KYBER = "https://aggregator-api.kyberswap.com/base/api/v1";
 const CLIENT_ID = "authorshelf";
 
+// KyberSwap allows about 20 requests per 10 seconds per IP (measured 3.12.2026).
+// Every call goes through this window of 16 per 10 s; a 429 waits and retries.
+const WINDOW_MS = 10_000;
+const PER_WINDOW = 16;
+const stamps: number[] = [];
+let chain: Promise<void> = Promise.resolve();
+
+function slot(): Promise<void> {
+  const next = chain.then(async () => {
+    for (;;) {
+      const now = Date.now();
+      while (stamps.length && now - stamps[0] > WINDOW_MS) stamps.shift();
+      if (stamps.length < PER_WINDOW) {
+        stamps.push(now);
+        return;
+      }
+      await new Promise((r) => setTimeout(r, WINDOW_MS - (now - stamps[0]) + 50));
+    }
+  });
+  chain = next.catch(() => undefined);
+  return next;
+}
+
+async function kyberFetch(url: string, init: RequestInit): Promise<Response | null> {
+  for (let attempt = 0; attempt < 4; attempt++) {
+    await slot();
+    const res = await fetch(url, init).catch(() => null);
+    if (res && res.status !== 429) return res;
+    await new Promise((r) => setTimeout(r, 2_000 * (attempt + 1)));
+  }
+  return null;
+}
+
 export type RouteSummary = Record<string, unknown> & {
   tokenIn: string;
   tokenOut: string;
@@ -26,15 +59,12 @@ const NO_ROUTE = 4008;
 export async function getRoute(tokenIn: Address, tokenOut: Address, amountIn: bigint): Promise<Quote | null> {
   if (amountIn <= 0n) return null;
   const url = `${KYBER}/routes?tokenIn=${tokenIn}&tokenOut=${tokenOut}&amountIn=${amountIn.toString()}`;
-  for (let attempt = 0; attempt < 3; attempt++) {
-    if (attempt > 0) await new Promise((r) => setTimeout(r, 1200 * attempt));
-    const res = await fetch(url, { headers: { "x-client-id": CLIENT_ID }, cache: "no-store" }).catch(() => null);
-    const json = res ? await res.json().catch(() => null) : null;
-    if (res?.ok && json?.code === 0 && json.data?.routeSummary) {
-      return { routeSummary: json.data.routeSummary, routerAddress: String(json.data.routerAddress).toLowerCase() as Address };
-    }
-    if (json?.code === NO_ROUTE) return null;
+  const res = await kyberFetch(url, { headers: { "x-client-id": CLIENT_ID }, cache: "no-store" });
+  const json = res ? await res.json().catch(() => null) : null;
+  if (res?.ok && json?.code === 0 && json.data?.routeSummary) {
+    return { routeSummary: json.data.routeSummary, routerAddress: String(json.data.routerAddress).toLowerCase() as Address };
   }
+  if (json?.code === NO_ROUTE) return null;
   throw new QuoteUnavailable(`kyber quote unavailable for ${tokenOut}`);
 }
 
@@ -46,7 +76,7 @@ export async function buildRoute(
   recipient: Address,
   slippageBps: number,
 ): Promise<BuiltSwap | null> {
-  const res = await fetch(`${KYBER}/route/build`, {
+  const res = await kyberFetch(`${KYBER}/route/build`, {
     method: "POST",
     headers: { "content-type": "application/json", "x-client-id": CLIENT_ID },
     body: JSON.stringify({
@@ -59,10 +89,12 @@ export async function buildRoute(
     }),
     cache: "no-store",
   });
-  if (!res.ok) return null;
-  const json = await res.json().catch(() => null);
+  const json = res ? await res.json().catch(() => null) : null;
   const d = json?.data;
-  if (!json || json.code !== 0 || !d?.data || !d?.routerAddress) return null;
+  if (!res?.ok || !json || json.code !== 0 || !d?.data || !d?.routerAddress) {
+    console.warn("kyber build", res?.status, json?.code, json?.message);
+    return null;
+  }
   return {
     to: String(d.routerAddress).toLowerCase() as Address,
     data: d.data,

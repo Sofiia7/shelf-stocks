@@ -1,0 +1,161 @@
+import { erc20Abi, formatUnits } from "viem";
+import { assembleBuyCalls, assembleSellCalls, type Call } from "./calls";
+import { baseClient, readBalances, USDC } from "./chain";
+import { buildRoute, getRoute, type BuiltSwap } from "./kyber";
+import { usMarketOpen } from "./market";
+import { planPurchase, type Address } from "./math";
+import { readShelf } from "./shelf";
+import { simulateBatch } from "./simulate";
+
+export const AUTHOR_FEE_BPS = 25;
+export const APP_FEE_BPS = 25;
+export const MIN_BUY_USDC = 10_000_000n; // $10
+export const MAX_SLIPPAGE_BPS = 500; // 5%
+
+export class TradeError extends Error {}
+
+export type Line = {
+  token: Address;
+  symbol: string;
+  usdc: string;
+  expectedOut: string;
+  minOut: string;
+  /** What the buyer received when the batch was simulated on a Base node. */
+  simulatedOut: string;
+  decimals: number;
+};
+
+export type BuyResult = {
+  calls: { to: Address; data: `0x${string}`; value: string }[];
+  lines: Line[];
+  authorFee: string;
+  appFee: string;
+  notSpent: string;
+  skipped: string[];
+  marketOpen: boolean;
+  thin: string[];
+};
+
+function serialize(calls: Call[]) {
+  return calls.map((c) => ({ to: c.to, data: c.data, value: c.value.toString() }));
+}
+
+function appFeeAddress(): Address {
+  const a = process.env.APP_FEE_ADDRESS ?? "";
+  if (!/^0x[0-9a-fA-F]{40}$/.test(a)) throw new TradeError("buying is not configured yet");
+  return a.toLowerCase() as Address;
+}
+
+export async function buildBuy(p: { owner: Address; buyer: Address; amountUsdc: bigint; slippageBps: number }): Promise<BuyResult> {
+  if (p.amountUsdc < MIN_BUY_USDC) throw new TradeError("the minimum is $10");
+  if (!(p.slippageBps >= 10 && p.slippageBps <= MAX_SLIPPAGE_BPS)) throw new TradeError("slippage must be 0.1-5%");
+  const feeTo = appFeeAddress();
+
+  const balance = await baseClient().readContract({ address: USDC, abi: erc20Abi, functionName: "balanceOf", args: [p.buyer] });
+  if (balance < p.amountUsdc) throw new TradeError(`not enough USDC: you have ${formatUnits(balance, 6)}`);
+
+  const shelf = await readShelf([p.owner]);
+  const byToken = new Map(shelf.positions.map((x) => [x.token.address, x]));
+  const unbuyable = new Set(shelf.positions.filter((x) => !x.buyable).map((x) => x.token.address));
+
+  // A route can disappear between the shelf read and the build: then that part is left unbought and the plan is redone.
+  for (let round = 0; round < 3; round++) {
+    const plan = planPurchase({
+      amountUsdc: p.amountUsdc,
+      weights: shelf.positions.map((x) => ({ token: x.token.address, weight: x.weight, buyable: !unbuyable.has(x.token.address) })),
+      authorFeeBps: AUTHOR_FEE_BPS,
+      appFeeBps: APP_FEE_BPS,
+    });
+    if (plan.swaps.length === 0) throw new TradeError("nothing on this shelf can be bought right now");
+
+    const built: { token: Address; swap: BuiltSwap | null }[] = [];
+    for (const s of plan.swaps) {
+      // Sequential on purpose: KyberSwap rate-limits bursts.
+      const quote = await getRoute(USDC, s.token, s.usdc).catch(() => null);
+      const swap = quote ? await buildRoute(quote.routeSummary, p.buyer, p.buyer, p.slippageBps) : null;
+      if (!swap || swap.amountIn !== s.usdc) {
+        console.warn("buy route failed", s.token, s.usdc.toString(), quote ? "build" : "quote", swap?.amountIn?.toString());
+      }
+      built.push({ token: s.token, swap: swap && swap.amountIn === s.usdc ? swap : null });
+    }
+    const failed = built.filter((b) => !b.swap).map((b) => b.token);
+    if (failed.length > 0) {
+      failed.forEach((t) => unbuyable.add(t));
+      continue;
+    }
+
+    const swaps = built.map((b) => b.swap!);
+    const calls = assembleBuyCalls({ swaps, authorFee: plan.authorFee, appFee: plan.appFee, author: p.owner, appFeeAddress: feeTo });
+
+    // Dry run on a Base node before the buyer signs anything.
+    const sim = await simulateBatch(p.buyer, calls, built.map((b) => ({ token: b.token, holder: p.buyer })));
+    if (!sim.ok) {
+      const what = sim.failedCall === 0 ? "USDC approval" : sim.failedCall <= swaps.length ? `swap into ${byToken.get(built[sim.failedCall - 1].token)?.token.symbol}` : "fee transfer";
+      console.warn("buy simulation failed", what, sim.reason);
+      throw new TradeError(`the purchase would fail at the ${what}; nothing was sent. Try again or lower the amount.`);
+    }
+    return {
+      calls: serialize(calls),
+      lines: built.map((b, i) => {
+        const pos = byToken.get(b.token)!;
+        const minOut = (b.swap!.amountOut * BigInt(10_000 - p.slippageBps)) / 10_000n;
+        return {
+          token: b.token,
+          symbol: pos.token.symbol,
+          usdc: b.swap!.amountIn.toString(),
+          expectedOut: b.swap!.amountOut.toString(),
+          minOut: minOut.toString(),
+          simulatedOut: sim.deltas[i].toString(),
+          decimals: pos.token.decimals,
+        };
+      }),
+      authorFee: plan.authorFee.toString(),
+      appFee: plan.appFee.toString(),
+      notSpent: plan.notSpent.toString(),
+      skipped: plan.skipped.map((t) => byToken.get(t)?.token.symbol ?? t),
+      marketOpen: usMarketOpen(),
+      thin: plan.swaps.filter((s) => byToken.get(s.token)?.thin).map((s) => byToken.get(s.token)!.token.symbol),
+    };
+  }
+  throw new TradeError("prices are moving too fast, try again in a minute");
+}
+
+export type SellResult = {
+  calls: BuyResult["calls"];
+  lines: { symbol: string; amount: string; expectedUsdc: string }[];
+  skipped: string[];
+  simulatedUsdc: string;
+};
+
+/** Sells the seller's holdings of every stock on this shelf back to USDC. */
+export async function buildSell(p: { owner: Address; seller: Address; slippageBps: number }): Promise<SellResult> {
+  if (!(p.slippageBps >= 10 && p.slippageBps <= MAX_SLIPPAGE_BPS)) throw new TradeError("slippage must be 0.1-5%");
+  const shelf = await readShelf([p.owner]);
+  const tokens = shelf.positions.map((x) => x.token.address);
+  const held = await readBalances([p.seller], tokens);
+  if (held.size === 0) throw new TradeError("you hold none of this shelf's stocks");
+
+  const parts: { token: Address; swap: BuiltSwap }[] = [];
+  const lines: SellResult["lines"] = [];
+  const skipped: string[] = [];
+  for (const pos of shelf.positions) {
+    const amount = held.get(pos.token.address);
+    if (!amount) continue;
+    const quote = await getRoute(pos.token.address, USDC, amount).catch(() => null);
+    const swap = quote ? await buildRoute(quote.routeSummary, p.seller, p.seller, p.slippageBps) : null;
+    if (!swap || swap.amountIn !== amount) {
+      skipped.push(pos.token.symbol);
+      continue;
+    }
+    parts.push({ token: pos.token.address, swap });
+    lines.push({ symbol: pos.token.symbol, amount: formatUnits(amount, pos.token.decimals), expectedUsdc: formatUnits(swap.amountOut, 6) });
+  }
+  if (parts.length === 0) throw new TradeError("none of your stocks from this shelf can be sold right now");
+  const calls = assembleSellCalls(parts);
+  const sim = await simulateBatch(p.seller, calls, [{ token: USDC, holder: p.seller }]);
+  if (!sim.ok) {
+    console.warn("sell simulation failed", sim.failedCall, sim.reason);
+    throw new TradeError("the sale would fail right now; nothing was sent. Try again in a minute.");
+  }
+  return { calls: serialize(calls), lines, skipped, simulatedUsdc: formatUnits(sim.deltas[0], 6) };
+}
