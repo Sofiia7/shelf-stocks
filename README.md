@@ -53,6 +53,10 @@ npm test          # unit tests (vitest)
 npx tsc --noEmit  # types
 ```
 
+## Deploy
+
+Shelf runs on Vercel. Set `APP_FEE_ADDRESS` and `NEXT_PUBLIC_BUILDER_CODE` in the project's environment variables, then deploy. `vercel.json` pins the server functions to Frankfurt (`fra1`), so quotes are fetched from outside the US. `.vercelignore` keeps local `.env` files out of the upload.
+
 ## Stack
 
 Next.js 16, React 19, wagmi 3 with the Base Account connector, viem, Tailwind CSS 4, KyberSwap aggregator API.
