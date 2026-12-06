@@ -9,6 +9,6 @@ import dynamic from "next/dynamic";
 export const TradePanelLazy = dynamic(() => import("./trade-panel").then((m) => m.TradePanel), {
   ssr: false,
   loading: () => (
-    <section className="rounded-2xl border border-zinc-200 bg-white p-6 text-sm text-zinc-500 shadow-sm">Loading...</section>
+    <section className="rounded-2xl border border-zinc-800 bg-zinc-900 p-6 text-sm text-zinc-400 shadow-none">Loading...</section>
   ),
 });

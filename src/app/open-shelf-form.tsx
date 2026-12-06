@@ -21,14 +21,14 @@ export function OpenShelfForm() {
         onChange={(e) => setValue(e.target.value)}
         placeholder="Wallet address, 0x..."
         aria-label="Wallet address"
-        className="min-w-0 flex-1 rounded-xl border border-zinc-300 px-4 py-3 font-mono text-sm outline-none focus:border-[#0052ff] focus:ring-2 focus:ring-blue-100"
+        className="min-w-0 flex-1 rounded-xl border border-zinc-700 px-4 py-3 font-mono text-sm outline-none focus:border-[#0052ff] focus:ring-2 focus:ring-blue-500/30"
       />
       <button
         type="submit"
         disabled={!valid}
-        className="rounded-xl bg-[#0052ff] px-5 py-3 text-sm font-semibold text-white hover:bg-[#0045d8] disabled:bg-zinc-200 disabled:text-zinc-500"
+        className="rounded-xl bg-[#0052ff] px-5 py-3 text-sm font-semibold text-white hover:bg-[#0045d8] disabled:bg-zinc-800 disabled:text-zinc-500"
       >
-        Open shelf
+        Open
       </button>
     </form>
   );

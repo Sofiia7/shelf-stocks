@@ -69,9 +69,9 @@ function Panel({ owner, buyable }: { owner: Hex; buyable: number }) {
   }
 
   return (
-    <section className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm">
+    <section className="rounded-2xl border border-zinc-800 bg-zinc-900 p-6 shadow-none">
       <h2 className="text-xl font-semibold tracking-tight">Buy the same stocks</h2>
-      <p className="mt-1 text-sm leading-relaxed text-zinc-600">
+      <p className="mt-1 text-sm leading-relaxed text-zinc-300">
         Any amount from ${minUsd}. It is split across the same stocks in the same proportions and lands in your own
         wallet.
       </p>
@@ -92,10 +92,10 @@ function Step({
   className?: string;
 }) {
   return (
-    <p className={`flex items-center gap-2 text-sm font-medium ${className} ${muted ? "text-zinc-400" : "text-zinc-900"}`}>
+    <p className={`flex items-center gap-2 text-sm font-medium ${className} ${muted ? "text-zinc-500" : "text-zinc-50"}`}>
       <span
         className={`flex h-5 w-5 items-center justify-center rounded-full text-[11px] ${
-          muted ? "bg-zinc-100 text-zinc-400" : "bg-zinc-900 text-white"
+          muted ? "bg-zinc-800 text-zinc-400" : "bg-white text-zinc-950"
         }`}
       >
         {n}
@@ -123,11 +123,11 @@ function ConnectButton() {
         <span className="h-4 w-4 rounded-[4px] bg-white" aria-hidden="true" />
         {connect.isPending ? "Waiting for Base Account..." : "Connect Base Account"}
       </button>
-      <p className="mt-2 text-xs text-zinc-500">No Base Account yet? You can create one in the same window. It is free.</p>
+      <p className="mt-2 text-xs text-zinc-400">No Base Account yet? You can create one in the same window. It is free.</p>
       {devConnector && (
         <button
           type="button"
-          className="mt-2 text-xs text-zinc-400 underline"
+          className="mt-2 text-xs text-zinc-500 underline"
           onClick={() => connect.mutate({ connector: devConnector })}
         >
           Dev: read-only test wallet
@@ -146,23 +146,23 @@ function WalletChip({ address }: { address: Hex }) {
   const disconnect = useDisconnect();
   const [copied, setCopied] = useState(false);
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-zinc-50 px-3 py-2.5 text-sm">
+    <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-zinc-800/60 px-3 py-2.5 text-sm">
       <span className="flex items-center gap-2">
         <span className="h-2 w-2 rounded-full bg-emerald-500" aria-hidden="true" />
         <span className="font-mono">{short(address)}</span>
       </span>
-      <span className="flex gap-3 text-xs text-zinc-500">
+      <span className="flex gap-3 text-xs text-zinc-400">
         <button
           type="button"
-          className="hover:text-zinc-900"
+          className="hover:text-white"
           onClick={() => navigator.clipboard.writeText(address).then(() => setCopied(true), () => setCopied(false))}
         >
           {copied ? "Copied" : "Copy"}
         </button>
-        <Link className="hover:text-zinc-900" href={`/s/${address.toLowerCase()}`}>
+        <Link className="hover:text-white" href={`/s/${address.toLowerCase()}`}>
           My shelf
         </Link>
-        <button type="button" className="hover:text-zinc-900" onClick={() => disconnect.mutate({})}>
+        <button type="button" className="hover:text-white" onClick={() => disconnect.mutate({})}>
           Disconnect
         </button>
       </span>
@@ -231,7 +231,7 @@ function BuyForm(p: {
   if (done.data?.status === "success" && r) {
     const got = received(r, p.buyer, done.data.receipts ?? []);
     return (
-      <div className="mt-4 rounded-xl bg-emerald-50 p-5 text-emerald-950">
+      <div className="mt-4 rounded-xl bg-emerald-500/10 p-5 text-emerald-100">
         <p className="flex items-center gap-2 text-lg font-semibold">
           <span className="flex h-7 w-7 items-center justify-center rounded-full bg-emerald-600 text-white">✓</span>
           Done. You bought:
@@ -247,7 +247,7 @@ function BuyForm(p: {
             />
           ))}
         </ul>
-        <p className="mt-4 border-t border-emerald-200 pt-3 text-sm">
+        <p className="mt-4 border-t border-emerald-500/30 pt-3 text-sm">
           You paid {usd6(totalPaid(r))}, fees included. The stock tokens are in your wallet now.
         </p>
         <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-sm font-medium">
@@ -274,7 +274,7 @@ function BuyForm(p: {
         <div className="mb-2 flex items-center justify-between">
           <Step n={3} title={`Check: what $${amount} buys`} className="" />
           {!locked && (
-            <button type="button" className="text-sm font-medium text-[#0052ff] hover:underline" onClick={() => setValue(amount)}>
+            <button type="button" className="text-sm font-medium text-[#6b9bff] hover:underline" onClick={() => setValue(amount)}>
               Change
             </button>
           )}
@@ -284,7 +284,7 @@ function BuyForm(p: {
           <button
             type="button"
             onClick={runPreview}
-            className="mt-4 w-full rounded-xl bg-zinc-900 px-4 py-3 font-semibold text-white hover:bg-zinc-800"
+            className="mt-4 w-full rounded-xl bg-white px-4 py-3 font-semibold text-zinc-950 hover:bg-zinc-200"
           >
             Prices are over a minute old: refresh them
           </button>
@@ -301,15 +301,15 @@ function BuyForm(p: {
               </span>
             </button>
             {!locked && (
-              <p className="mt-2 text-center text-xs text-zinc-500">
+              <p className="mt-2 text-center text-xs text-zinc-400">
                 Prices held for {Math.max(0, Math.round((QUOTE_TTL_MS - age) / 1000))} s
               </p>
             )}
           </>
         )}
         {send.data && !done.data && (
-          <p className="mt-3 flex items-center justify-center gap-2 text-sm text-zinc-600">
-            <span className="h-3 w-3 animate-spin rounded-full border-2 border-zinc-300 border-t-zinc-700" />
+          <p className="mt-3 flex items-center justify-center gap-2 text-sm text-zinc-300">
+            <span className="h-3 w-3 animate-spin rounded-full border-2 border-zinc-700 border-t-zinc-700" />
             Waiting for Base to confirm...
           </p>
         )}
@@ -326,7 +326,7 @@ function BuyForm(p: {
             <Callout tone="error">{walletMessage(send.error)}</Callout>
           </div>
         )}
-        <p className="mt-3 text-xs leading-relaxed text-zinc-500">
+        <p className="mt-3 text-xs leading-relaxed text-zinc-400">
           Tokens, not shares: you get the price and can sell any time; redeeming or voting needs Coinbase&apos;s checks.{" "}
           <TermsLink />
         </p>
@@ -337,8 +337,8 @@ function BuyForm(p: {
   return (
     <div>
       <Step n={2} title="Choose an amount" />
-      <div className="flex items-center rounded-xl border border-zinc-300 bg-white px-4 py-3 focus-within:border-[#0052ff] focus-within:ring-2 focus-within:ring-blue-100">
-        <span className="text-2xl text-zinc-400">$</span>
+      <div className="flex items-center rounded-xl border border-zinc-700 bg-zinc-950 px-4 py-3 focus-within:border-[#0052ff] focus-within:ring-2 focus-within:ring-blue-500/30">
+        <span className="text-2xl text-zinc-500">$</span>
         <input
           inputMode="decimal"
           value={amount}
@@ -346,7 +346,7 @@ function BuyForm(p: {
           className="ml-1 w-full min-w-0 text-2xl font-semibold tabular-nums outline-none"
           aria-label="Amount in US dollars"
         />
-        <span className="text-sm text-zinc-500">USDC</span>
+        <span className="text-sm text-zinc-400">USDC</span>
       </div>
       <div className="mt-2 flex gap-2">
         {quick.map((v) => (
@@ -355,7 +355,7 @@ function BuyForm(p: {
             type="button"
             onClick={() => setValue(String(v))}
             className={`flex-1 rounded-lg border px-2 py-1.5 text-sm tabular-nums ${
-              amount === String(v) ? "border-zinc-900 bg-zinc-900 text-white" : "border-zinc-200 hover:border-zinc-400"
+              amount === String(v) ? "border-white bg-white text-zinc-950" : "border-zinc-800 hover:border-zinc-500"
             }`}
           >
             ${v}
@@ -364,8 +364,8 @@ function BuyForm(p: {
       </div>
 
       <details className="mt-3 text-sm">
-        <summary className="cursor-pointer text-zinc-600">
-          Price protection: <span className="font-medium text-zinc-900">{p.slippageBps / 100}%</span>
+        <summary className="cursor-pointer text-zinc-300">
+          Price protection: <span className="font-medium text-zinc-50">{p.slippageBps / 100}%</span>
         </summary>
         <div className="mt-2 flex gap-2">
           {SLIPPAGES.map((s) => (
@@ -374,20 +374,20 @@ function BuyForm(p: {
               type="button"
               onClick={() => (p.setSlippageBps(s), preview.reset())}
               className={`flex-1 rounded-lg border px-2 py-1.5 ${
-                p.slippageBps === s ? "border-zinc-900 bg-zinc-900 text-white" : "border-zinc-200 hover:border-zinc-400"
+                p.slippageBps === s ? "border-white bg-white text-zinc-950" : "border-zinc-800 hover:border-zinc-500"
               }`}
             >
               {s / 100}%
             </button>
           ))}
         </div>
-        <p className="mt-2 text-xs text-zinc-500">
+        <p className="mt-2 text-xs text-zinc-400">
           If any price gets worse than this before your purchase goes through, nothing is bought and your money stays
           put.
         </p>
       </details>
 
-      <label className="mt-3 flex cursor-pointer items-start gap-3 rounded-xl border border-zinc-200 p-3 text-sm text-zinc-700 hover:border-zinc-300">
+      <label className="mt-3 flex cursor-pointer items-start gap-3 rounded-xl border border-zinc-800 p-3 text-sm text-zinc-200 hover:border-zinc-600">
         <input
           type="checkbox"
           checked={agreed}
@@ -404,11 +404,11 @@ function BuyForm(p: {
         type="button"
         disabled={!canPreview}
         onClick={runPreview}
-        className="mt-3 w-full rounded-xl bg-zinc-900 px-4 py-3 font-semibold text-white hover:bg-zinc-800 disabled:bg-zinc-200 disabled:text-zinc-500"
+        className="mt-3 w-full rounded-xl bg-white px-4 py-3 font-semibold text-zinc-950 hover:bg-zinc-200 disabled:bg-zinc-800 disabled:text-zinc-500"
       >
         {preview.isPending ? "Working it out..." : "See what I get"}
       </button>
-      {hint && !preview.isPending && <p className="mt-2 text-center text-xs text-zinc-500">{hint}</p>}
+      {hint && !preview.isPending && <p className="mt-2 text-center text-xs text-zinc-400">{hint}</p>}
 
       {preview.isPending && <Progress seconds={Math.max(0, Math.round((now - startedAt) / 1000))} stocks={p.buyable} />}
       {preview.error && (
@@ -425,17 +425,17 @@ function Progress({ seconds, stocks }: { seconds: number; stocks: number }) {
   const expected = Math.max(4, stocks * 1.3 + 3);
   const width = Math.min(95, (seconds / expected) * 100);
   return (
-    <div className="mt-3 rounded-xl bg-blue-50 p-4 text-sm text-blue-950">
+    <div className="mt-3 rounded-xl bg-blue-500/10 p-4 text-sm text-blue-100">
       <div className="flex justify-between gap-2">
         <span>
           Finding the best price for {stocks} {stocks === 1 ? "stock" : "stocks"}...
         </span>
-        <span className="tabular-nums text-blue-700">{seconds} s</span>
+        <span className="tabular-nums text-blue-300">{seconds} s</span>
       </div>
-      <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-blue-100">
+      <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-blue-500/20">
         <div className="h-full rounded-full bg-[#0052ff] transition-all duration-1000" style={{ width: `${width}%` }} />
       </div>
-      <p className="mt-2 text-xs text-blue-900/80">
+      <p className="mt-2 text-xs text-blue-200/80">
         Then the whole purchase is test-run on Base, so you only sign something that works. Big shelves take up to a
         minute.
       </p>
@@ -451,8 +451,8 @@ function BuyPreview({ r }: { r: BuyResult }) {
   const lines = all ? r.lines : r.lines.slice(0, SHOW_LINES);
   return (
     <div className="space-y-3 text-sm">
-      <div className="rounded-xl border border-zinc-200">
-        <p className="px-4 pt-3 text-zinc-600">
+      <div className="rounded-xl border border-zinc-800">
+        <p className="px-4 pt-3 text-zinc-300">
           {r.lines.length === 1 ? "You get this stock:" : `You get these ${r.lines.length} stocks, in the creator's proportions:`}
         </p>
         <ul className="space-y-3 px-4 py-3">
@@ -470,21 +470,21 @@ function BuyPreview({ r }: { r: BuyResult }) {
           <button
             type="button"
             onClick={() => setAll(!all)}
-            className="w-full border-t border-zinc-200 px-4 py-2 text-left font-medium text-[#0052ff] hover:bg-zinc-50"
+            className="w-full border-t border-zinc-800 px-4 py-2 text-left font-medium text-[#6b9bff] hover:bg-zinc-800"
           >
             {all ? "Show fewer" : `Show all ${r.lines.length} stocks`}
           </button>
         )}
-        <dl className="space-y-1 border-t border-zinc-200 px-4 py-3 text-zinc-600">
+        <dl className="space-y-1 border-t border-zinc-800 px-4 py-3 text-zinc-300">
           <Line label="Stocks" value={usd6(spent.toString())} />
           <Line label="Creator's cut, 0.25%" value={usd6(r.authorFee)} />
           <Line label="Shelf fee, 0.25%" value={usd6(r.appFee)} />
         </dl>
-        <div className="flex items-baseline justify-between border-t border-zinc-200 px-4 py-3">
+        <div className="flex items-baseline justify-between border-t border-zinc-800 px-4 py-3">
           <span className="font-medium">You pay</span>
           <span className="text-xl font-semibold tabular-nums">{usd6(totalPaid(r))}</span>
         </div>
-        <p className="-mt-2 px-4 pb-3 text-right text-xs text-zinc-500">plus the network fee, {networkFee(r.networkFeeUsd)}</p>
+        <p className="-mt-2 px-4 pb-3 text-right text-xs text-zinc-400">plus the network fee, {networkFee(r.networkFeeUsd)}</p>
       </div>
       {BigInt(r.notSpent) > 0n && (
         <Callout tone="info">
@@ -506,15 +506,15 @@ function StockLine({ name, iconUrl, detail, value }: { name: string; iconUrl?: s
     <li className="flex items-center gap-3">
       {iconUrl ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={iconUrl} alt="" width={28} height={28} className="h-7 w-7 shrink-0 rounded-full bg-white" />
+        <img src={iconUrl} alt="" width={28} height={28} className="h-7 w-7 shrink-0 rounded-full bg-white ring-1 ring-white/10" />
       ) : (
-        <span className="h-7 w-7 shrink-0 rounded-full bg-zinc-200" />
+        <span className="h-7 w-7 shrink-0 rounded-full bg-zinc-700" />
       )}
       <span className="min-w-0 flex-1">
-        <span className="block truncate font-medium text-zinc-900">{name}</span>
-        <span className="block text-xs tabular-nums text-zinc-500">{detail}</span>
+        <span className="block truncate font-medium text-zinc-50">{name}</span>
+        <span className="block text-xs tabular-nums text-zinc-400">{detail}</span>
       </span>
-      <span className="shrink-0 font-medium tabular-nums text-zinc-900">{value}</span>
+      <span className="shrink-0 font-medium tabular-nums text-zinc-50">{value}</span>
     </li>
   );
 }
@@ -539,11 +539,11 @@ function SellBox({ owner, seller, slippageBps }: { owner: Hex; seller: Hex; slip
   const txHash = done.data?.receipts?.[0]?.transactionHash;
 
   return (
-    <div className="mt-6 border-t border-zinc-100 pt-4 text-sm">
+    <div className="mt-6 border-t border-zinc-800 pt-4 text-sm">
       {!open ? (
         <button
           type="button"
-          className="w-full rounded-xl border border-zinc-200 px-4 py-2.5 text-zinc-700 hover:border-zinc-400"
+          className="w-full rounded-xl border border-zinc-800 px-4 py-2.5 text-zinc-200 hover:border-zinc-500"
           onClick={() => (setOpen(true), preview.mutate())}
         >
           Already bought? Sell back to USDC
@@ -551,7 +551,7 @@ function SellBox({ owner, seller, slippageBps }: { owner: Hex; seller: Hex; slip
       ) : (
         <>
           <p className="font-medium">Sell back to USDC</p>
-          {preview.isPending && <p className="mt-2 text-zinc-600">Checking what you hold and test-running the sale...</p>}
+          {preview.isPending && <p className="mt-2 text-zinc-300">Checking what you hold and test-running the sale...</p>}
           {preview.error && (
             <div className="mt-2">
               <Callout tone="info">{preview.error.message}</Callout>
@@ -559,7 +559,7 @@ function SellBox({ owner, seller, slippageBps }: { owner: Hex; seller: Hex; slip
           )}
           {r && done.data?.status !== "success" && (
             <>
-              <ul className="mt-2 space-y-1 text-zinc-700">
+              <ul className="mt-2 space-y-1 text-zinc-200">
                 {r.lines.map((l) => (
                   <li key={l.symbol} className="flex justify-between tabular-nums">
                     <span>
@@ -570,9 +570,9 @@ function SellBox({ owner, seller, slippageBps }: { owner: Hex; seller: Hex; slip
                 ))}
               </ul>
               {r.skipped.length > 0 && (
-                <p className="mt-2 text-zinc-600">Cannot be sold right now, stays in your wallet: {r.skipped.join(", ")}</p>
+                <p className="mt-2 text-zinc-300">Cannot be sold right now, stays in your wallet: {r.skipped.join(", ")}</p>
               )}
-              <p className="mt-2 text-xs text-zinc-500">
+              <p className="mt-2 text-xs text-zinc-400">
                 No Shelf fee on selling. Network fee{" "}
                 {networkFee(r.networkFeeUsd)}.
               </p>
@@ -587,7 +587,7 @@ function SellBox({ owner, seller, slippageBps }: { owner: Hex; seller: Hex; slip
                     capabilities: DATA_SUFFIX ? { dataSuffix: { value: DATA_SUFFIX, optional: true } } : undefined,
                   })
                 }
-                className="mt-3 w-full rounded-xl border border-zinc-900 px-4 py-2.5 font-semibold hover:bg-zinc-50 disabled:opacity-50"
+                className="mt-3 w-full rounded-xl border border-zinc-600 px-4 py-2.5 font-semibold hover:bg-zinc-800 disabled:opacity-50"
               >
                 {send.isPending ? "Confirm in your Base Account window..." : `Sell for about $${Number(r.simulatedUsdc).toFixed(2)}`}
               </button>
@@ -596,7 +596,7 @@ function SellBox({ owner, seller, slippageBps }: { owner: Hex; seller: Hex; slip
                   <Callout tone="error">{walletMessage(send.error)}</Callout>
                 </div>
               )}
-              {send.data && !done.data && <p className="mt-2 text-zinc-600">Waiting for Base to confirm...</p>}
+              {send.data && !done.data && <p className="mt-2 text-zinc-300">Waiting for Base to confirm...</p>}
               {done.data?.status === "failure" && (
                 <div className="mt-2">
                   <Callout tone="error">The sale did not go through; your stocks are still in your wallet.</Callout>
@@ -605,7 +605,7 @@ function SellBox({ owner, seller, slippageBps }: { owner: Hex; seller: Hex; slip
             </>
           )}
           {done.data?.status === "success" && (
-            <p className="mt-2 rounded-xl bg-emerald-50 p-3 text-emerald-900">
+            <p className="mt-2 rounded-xl bg-emerald-500/10 p-3 text-emerald-100">
               Sold. The USDC is in your wallet.{" "}
               {txHash && (
                 <a className="underline" href={`https://basescan.org/tx/${txHash}`} target="_blank" rel="noreferrer">
@@ -622,9 +622,9 @@ function SellBox({ owner, seller, slippageBps }: { owner: Hex; seller: Hex; slip
 
 function Callout({ tone, children }: { tone: "error" | "warn" | "info"; children: ReactNode }) {
   const styles = {
-    error: "bg-red-50 text-red-900 border-red-200",
-    warn: "bg-amber-50 text-amber-900 border-amber-200",
-    info: "bg-zinc-50 text-zinc-700 border-zinc-200",
+    error: "bg-red-500/10 text-red-200 border-red-500/30",
+    warn: "bg-amber-500/10 text-amber-200 border-amber-500/30",
+    info: "bg-zinc-800/50 text-zinc-300 border-zinc-700",
   }[tone];
   const icon = { error: "!", warn: "!", info: "i" }[tone];
   return (

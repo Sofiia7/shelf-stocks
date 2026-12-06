@@ -2,13 +2,13 @@ import Link from "next/link";
 
 export function SiteHeader() {
   return (
-    <header className="border-b border-zinc-200 bg-white">
+    <header className="border-b border-zinc-800 bg-zinc-900">
       <div className="mx-auto flex w-full max-w-6xl items-center justify-between px-5 py-3">
         <Link href="/" className="flex items-center gap-2 text-lg font-semibold tracking-tight">
           <Logo />
           Shelf
         </Link>
-        <Link href="/terms" className="text-sm text-zinc-500 hover:text-zinc-900">
+        <Link href="/terms" className="text-sm text-zinc-400 hover:text-white">
           Terms & Risks
         </Link>
       </div>
@@ -18,7 +18,7 @@ export function SiteHeader() {
 
 export function SiteFooter() {
   return (
-    <footer className="mx-auto w-full max-w-6xl px-5 pb-10 pt-4 text-xs leading-relaxed text-zinc-500">
+    <footer className="mx-auto w-full max-w-6xl px-5 pb-10 pt-4 text-xs leading-relaxed text-zinc-400">
       Coinbase tokenized stocks on Base are tokens that track real shares, not the shares themselves, and give no
       shareholder rights. Nothing here is investment advice. Not available to US persons.{" "}
       <Link href="/terms" className="underline">

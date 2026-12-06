@@ -31,8 +31,8 @@ export default function ShelfPage({ params }: PageProps<"/s/[address]">) {
 
 function Loading() {
   return (
-    <div className="rounded-2xl border border-zinc-200 bg-white p-6 text-zinc-500 shadow-sm">
-      <div className="h-10 w-10 animate-pulse rounded-full bg-zinc-100" />
+    <div className="rounded-2xl border border-zinc-800 bg-zinc-900 p-6 text-zinc-400 shadow-none">
+      <div className="h-10 w-10 animate-pulse rounded-full bg-zinc-800" />
       <p className="mt-4">Reading the creator&apos;s wallet...</p>
     </div>
   );
@@ -65,12 +65,12 @@ function Intro({ owner, shelf, minUsd }: { owner: Address; shelf: Shelf; minUsd:
   const top = shelf.positions.slice(0, TOP);
   const more = n - top.length;
   return (
-    <section className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm sm:p-8 lg:col-start-1">
+    <section className="rounded-2xl border border-zinc-800 bg-zinc-900 p-6 shadow-none sm:p-8 lg:col-start-1">
       <div className="flex items-center gap-3">
         <span className="h-10 w-10 shrink-0 rounded-full" style={{ background: avatar(owner) }} aria-hidden="true" />
         <div className="min-w-0">
-          <p className="text-sm font-medium">Creator&apos;s portfolio</p>
-          <p className="truncate font-mono text-xs text-zinc-500">wallet {short(owner)}</p>
+          <p className="eyebrow text-zinc-400">Creator&apos;s portfolio</p>
+          <p className="truncate font-mono text-xs text-zinc-400">wallet {short(owner)}</p>
         </div>
       </div>
 
@@ -80,54 +80,54 @@ function Intro({ owner, shelf, minUsd }: { owner: Address; shelf: Shelf; minUsd:
         <>
           <h1 className="mt-6 text-2xl font-semibold leading-tight tracking-tight sm:text-3xl">
             These are the stocks this creator really owns.
-            <span className="block text-[#0052ff]">You can buy the same set, from ${minUsd}.</span>
+            <span className="block text-[#6b9bff]">You can buy the same set, from ${minUsd}.</span>
           </h1>
-          <p className="mt-3 max-w-xl leading-relaxed text-zinc-600">
+          <p className="mt-3 max-w-xl leading-relaxed text-zinc-300">
             We read them straight from the creator&apos;s wallet, so nobody can fake them. Choose an amount{" "}
             <span className="lg:hidden">below</span>
             <span className="hidden lg:inline">on the right</span>: you get the same stocks in the same proportions, in your own wallet.
           </p>
 
-          <p className="mt-7 text-sm font-medium text-zinc-500">What&apos;s inside</p>
+          <p className="eyebrow mt-7 text-zinc-400">What&apos;s inside</p>
           <ul className="mt-2 flex flex-wrap gap-2">
             {top.map((p) => (
               <li
                 key={p.token.address}
-                className="flex items-center gap-2 rounded-full border border-zinc-200 py-1 pl-1 pr-3 text-sm"
+                className="flex items-center gap-2 rounded-full border border-zinc-800 py-1 pl-1 pr-3 text-sm"
               >
                 <Logo p={p} size={24} />
                 <span className="max-w-44 truncate font-medium">{companyName(p.token.name)}</span>
-                <span className="tabular-nums text-zinc-500">{pct(p.weight)}</span>
+                <span className="tabular-nums text-zinc-400">{pct(p.weight)}</span>
               </li>
             ))}
             {more > 0 && (
-              <li className="flex items-center rounded-full bg-zinc-100 px-3 py-1 text-sm text-zinc-600">
+              <li className="flex items-center rounded-full bg-zinc-800 px-3 py-1 text-sm text-zinc-300">
                 and {more} more
               </li>
             )}
           </ul>
 
-          <dl className="mt-7 grid grid-cols-2 gap-4 border-t border-zinc-100 pt-5">
+          <dl className="mt-7 grid grid-cols-2 gap-4 border-t border-zinc-800 pt-5">
             <div>
-              <dt className="text-xs text-zinc-500">Worth right now</dt>
-              <dd className="text-xl font-semibold tabular-nums">{usd(shelf.stocksUsd)}</dd>
+              <dt className="eyebrow text-zinc-400">Worth right now</dt>
+              <dd className="mt-1 font-mono text-xl font-semibold tabular-nums">{usd(shelf.stocksUsd)}</dd>
             </div>
             <div>
-              <dt className="text-xs text-zinc-500">Companies</dt>
-              <dd className="text-xl font-semibold tabular-nums">{n}</dd>
+              <dt className="eyebrow text-zinc-400">Companies</dt>
+              <dd className="mt-1 font-mono text-xl font-semibold tabular-nums">{n}</dd>
             </div>
           </dl>
         </>
       )}
 
-      <p className="mt-5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-zinc-500">
-        <span className="inline-flex items-center gap-1.5 font-medium text-emerald-700">
+      <p className="mt-5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-zinc-400">
+        <span className="inline-flex items-center gap-1.5 font-medium text-emerald-400">
           <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
           Checked live just now
         </span>
         <span>on the Base network.</span>
         <a
-          className="underline hover:text-zinc-900"
+          className="underline hover:text-white"
           href={`https://basescan.org/address/${owner}`}
           target="_blank"
           rel="noreferrer"
@@ -143,12 +143,12 @@ function Holdings({ shelf }: { shelf: Shelf }) {
   if (shelf.positions.length === 0) return null;
   const maxWeight = shelf.positions[0]?.weight || 1;
   return (
-    <section className="rounded-2xl border border-zinc-200 bg-white shadow-sm lg:col-start-1">
-      <div className="flex items-baseline justify-between border-b border-zinc-100 px-4 py-4 sm:px-6">
+    <section className="rounded-2xl border border-zinc-800 bg-zinc-900 shadow-none lg:col-start-1">
+      <div className="flex items-baseline justify-between gap-3 border-b border-zinc-800 px-4 py-4 sm:px-6">
         <h2 className="font-semibold">All stocks in this portfolio</h2>
-        <span className="text-xs text-zinc-500">value · share</span>
+        <span className="eyebrow shrink-0 text-zinc-500">value · share</span>
       </div>
-      <ul className="divide-y divide-zinc-100">
+      <ul className="divide-y divide-zinc-800">
         {shelf.positions.map((p) => (
           <Row key={p.token.address} p={p} maxWeight={maxWeight} />
         ))}
@@ -163,7 +163,7 @@ function Row({ p, maxWeight }: { p: Position; maxWeight: number }) {
       <Logo p={p} size={36} />
       <div className="min-w-0 flex-1">
         <p className="line-clamp-2 font-medium leading-snug sm:truncate">{p.token.name}</p>
-        <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-zinc-500">
+        <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-zinc-400">
           <span className="whitespace-nowrap tabular-nums">
             {p.token.symbol} · {num(p.shares)} shares
           </span>
@@ -174,13 +174,13 @@ function Row({ p, maxWeight }: { p: Position; maxWeight: number }) {
       <div className="shrink-0 text-right sm:w-28">
         <p className="font-medium tabular-nums">{p.priceSource === "none" ? "no price" : usd(p.usd)}</p>
         <div className="mt-1 flex items-center justify-end gap-2">
-          <span className="hidden h-1.5 w-12 overflow-hidden rounded-full bg-zinc-100 sm:block">
+          <span className="hidden h-1.5 w-12 overflow-hidden rounded-full bg-zinc-800 sm:block">
             <span
-              className="block h-full rounded-full bg-[#0052ff]/70"
+              className="block h-full rounded-full bg-[#4d82ff]"
               style={{ width: `${Math.max((p.weight / maxWeight) * 100, 4)}%` }}
             />
           </span>
-          <span className="w-11 text-xs tabular-nums text-zinc-600">{pct(p.weight)}</span>
+          <span className="w-11 text-xs tabular-nums text-zinc-300">{pct(p.weight)}</span>
         </div>
       </div>
     </li>
@@ -191,14 +191,14 @@ function Logo({ p, size }: { p: Position; size: number }) {
   const cls = size > 30 ? "h-9 w-9" : "h-6 w-6";
   return p.token.iconUrl ? (
     // eslint-disable-next-line @next/next/no-img-element
-    <img src={p.token.iconUrl} alt="" width={size} height={size} className={`${cls} shrink-0 rounded-full bg-white`} />
+    <img src={p.token.iconUrl} alt="" width={size} height={size} className={`${cls} shrink-0 rounded-full bg-white ring-1 ring-white/10`} />
   ) : (
-    <span className={`${cls} shrink-0 rounded-full bg-zinc-200`} />
+    <span className={`${cls} shrink-0 rounded-full bg-zinc-700`} />
   );
 }
 
 function Pill({ tone, children }: { tone: "zinc" | "amber"; children: React.ReactNode }) {
-  const cls = tone === "amber" ? "bg-amber-50 text-amber-800" : "bg-zinc-100 text-zinc-600";
+  const cls = tone === "amber" ? "bg-amber-500/10 text-amber-300" : "bg-zinc-800 text-zinc-300";
   return <span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${cls}`}>{children}</span>;
 }
 

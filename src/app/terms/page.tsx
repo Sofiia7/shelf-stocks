@@ -9,9 +9,9 @@ export default function TermsPage() {
   return (
     <>
       <SiteHeader />
-      <main className="mx-auto my-8 w-[calc(100%-2.5rem)] max-w-2xl rounded-2xl border border-zinc-200 bg-white px-6 py-8 text-[15px] leading-relaxed text-zinc-800 shadow-sm sm:px-10">
+      <main className="mx-auto my-8 w-[calc(100%-2.5rem)] max-w-2xl rounded-2xl border border-zinc-800 bg-zinc-900 px-6 py-8 text-[15px] leading-relaxed text-zinc-200 shadow-none sm:px-10">
         <h1 className="text-2xl font-semibold tracking-tight">Terms & Risks</h1>
-        <p className="mt-2 text-sm text-zinc-500">Please read this before you buy anything through Shelf.</p>
+        <p className="mt-2 text-sm text-zinc-400">Please read this before you buy anything through Shelf.</p>
 
         <Section title="What Shelf is">
           <p>
@@ -30,8 +30,8 @@ export default function TermsPage() {
         <Section title="Fees">
           <p>
             Each purchase costs 0.5% of the amount: 0.25% goes to the creator whose shelf you copy, and 0.25% goes to
-            Shelf. Both are shown before you sign. Selling has no Shelf fee. The network fee is paid by you in ETH and is
-            shown by your wallet.
+            Shelf. Both are shown before you sign. Selling has no Shelf fee. The network fee is paid by you, in ETH or
+            USDC as your wallet chooses, and is shown by your wallet.
           </p>
           <p>
             Because the creator earns a part of every purchase of their shelf, they have a reason to promote it. A shelf
