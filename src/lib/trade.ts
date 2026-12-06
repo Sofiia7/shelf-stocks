@@ -74,7 +74,7 @@ export async function buildBuy(p: { owner: Address; buyer: Address; amountUsdc: 
   const feeTo = appFeeAddress();
 
   const balance = await baseClient().readContract({ address: USDC, abi: erc20Abi, functionName: "balanceOf", args: [p.buyer] });
-  if (balance < p.amountUsdc) throw new TradeError(`not enough USDC: you have ${formatUnits(balance, 6)}`);
+  if (balance < p.amountUsdc) throw new TradeError(`not enough USDC on Base: you have ${formatUnits(balance, 6)}. USDC on other networks does not count.`);
 
   const shelf = await readShelf([p.owner]);
   const byToken = new Map(shelf.positions.map((x) => [x.token.address, x]));
