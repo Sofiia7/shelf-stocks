@@ -51,6 +51,10 @@ function Panel({ owner, buyable }: { owner: Hex; buyable: number }) {
           <span>
             Wallet <span className="font-mono">{short(address)}</span>
           </span>
+          <CopyButton text={address} />
+          <Link className="underline" href={`/s/${address.toLowerCase()}`}>
+            Your shelf
+          </Link>
           <button type="button" className="underline" onClick={() => disconnect.mutate({})}>
             Disconnect
           </button>
@@ -404,6 +408,19 @@ function SellBox({ owner, seller, slippageBps }: { owner: Hex; seller: Hex; slip
         </p>
       )}
     </div>
+  );
+}
+
+function CopyButton({ text }: { text: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <button
+      type="button"
+      className="underline"
+      onClick={() => navigator.clipboard.writeText(text).then(() => setCopied(true), () => setCopied(false))}
+    >
+      {copied ? "Copied" : "Copy address"}
+    </button>
   );
 }
 

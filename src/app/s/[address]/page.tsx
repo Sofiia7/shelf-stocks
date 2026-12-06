@@ -67,9 +67,12 @@ async function ShelfView({ params }: { params: Promise<{ address: string }> }) {
           <thead>
             <tr className="border-b border-zinc-200 text-left text-zinc-500">
               <th className="py-2 font-normal">Company</th>
-              <th className="py-2 text-right font-normal">Shares</th>
+              <th className="hidden py-2 text-right font-normal sm:table-cell">Shares</th>
               <th className="py-2 text-right font-normal">Value</th>
-              <th className="py-2 text-right font-normal">Share of shelf</th>
+              <th className="py-2 pl-3 text-right font-normal">
+                <span className="sm:hidden">Share</span>
+                <span className="hidden sm:inline">Share of shelf</span>
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -105,13 +108,14 @@ function Row({ p }: { p: Position }) {
             <div className="font-medium">{p.token.name}</div>
             <div className="text-xs text-zinc-500">
               {p.token.symbol}
+              <span className="sm:hidden"> · {num(p.shares)} shares</span>
               {!p.buyable && " · cannot be bought right now"}
               {p.buyable && p.thin && " · thin market"}
             </div>
           </div>
         </div>
       </td>
-      <td className="py-3 text-right tabular-nums">{num(p.shares)}</td>
+      <td className="hidden py-3 text-right tabular-nums sm:table-cell">{num(p.shares)}</td>
       <td className="py-3 text-right tabular-nums">{p.priceSource === "none" ? "no price" : usd(p.usd)}</td>
       <td className="py-3 text-right tabular-nums">{(p.weight * 100).toFixed(p.weight < 0.01 ? 2 : 1)}%</td>
     </tr>
