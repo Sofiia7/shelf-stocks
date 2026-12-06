@@ -22,12 +22,12 @@ Built for Base Stocks Maxxing, track Programmable Stock Markets. Runs on Base ma
 
 Selling works the same way in reverse, without the Shelf fee.
 
-No copy trading: nothing is bought or sold without the visitor signing it. Shelf has no contract of its own and never
+Nothing is automatic: nothing is bought or sold without the visitor signing it. Shelf has no contract of its own and never
 holds money or tokens.
 
 ## Fees
 
-0.5% per purchase, shown on the button: 0.25% to the creator whose stocks you copy, 0.25% to Shelf. Selling has no
+0.5% per purchase, shown on the button: 0.25% to the creator whose stocks you buy, 0.25% to Shelf. Selling has no
 Shelf fee. The network fee is paid by the wallet.
 
 ## Run it locally

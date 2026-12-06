@@ -16,6 +16,8 @@ type TradeStatus = { paused: boolean; blocked: boolean; ready: boolean; minUsd: 
 const QUOTE_TTL_MS = 60_000;
 const SLIPPAGES = [50, 100, 200, 300];
 const BLUE = "bg-[#0052ff] hover:bg-[#0045d8]";
+/** In-app browsers of X, Instagram, Facebook, TikTok, LINE and Android web views. */
+const IN_APP_BROWSER = /Twitter|TwitterAndroid|Instagram|FBAN|FBAV|FB_IAB|TikTok|musical_ly|Line\/|; wv\)/i;
 
 export function TradePanel(props: { owner: Hex; buyable: number }) {
   return (
@@ -112,8 +114,21 @@ function ConnectButton() {
   // The read-only test wallet exists only in development, and only shows with ?dev in the address bar.
   const [showDev] = useState(() => new URLSearchParams(window.location.search).has("dev"));
   const devConnector = showDev ? connectors.find((c) => c.type === "mock") : undefined;
+  // Links from X, Instagram and the like open in the app's own browser, where passkeys and wallet popups often fail.
+  // Wallet apps' own browsers inject a provider and sign fine, so they get no warning.
+  const [inApp] = useState(
+    () => IN_APP_BROWSER.test(navigator.userAgent) && !(window as { ethereum?: unknown }).ethereum,
+  );
   return (
     <div>
+      {inApp && (
+        <div className="mb-3">
+          <Callout tone="warn">
+            You opened this inside an app. Base Account sign-in often fails here: open the page in Safari or Chrome
+            (the ⋯ menu, then &quot;Open in browser&quot;).
+          </Callout>
+        </div>
+      )}
       <button
         type="button"
         disabled={!connector || connect.isPending}

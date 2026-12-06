@@ -29,7 +29,7 @@ export default function TermsPage() {
 
         <Section title="Fees">
           <p>
-            Each purchase costs 0.5% of the amount: 0.25% goes to the creator whose shelf you copy, and 0.25% goes to
+            Each purchase costs 0.5% of the amount: 0.25% goes to the creator whose stocks you buy, and 0.25% goes to
             Shelf. Both are shown before you sign. Selling has no Shelf fee. The network fee is paid by you, in ETH or
             USDC as your wallet chooses, and is shown by your wallet.
           </p>
@@ -82,8 +82,8 @@ export default function TermsPage() {
               purchase is cancelled.
             </li>
             <li>
-              A copy is a snapshot. When the creator changes their shelf later, your wallet does not change with it.
-              Nothing is copied automatically.
+              A purchase is a snapshot. When the creator changes their stocks later, your wallet does not change with it.
+              Nothing changes in your wallet on its own.
             </li>
             <li>Very small amounts of some stocks may not be bought; that money stays in your wallet and Shelf says so.</li>
           </ul>

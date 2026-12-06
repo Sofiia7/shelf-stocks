@@ -7,7 +7,7 @@ const POINTS = [
     text: "Every position is read live from the creator's wallet on Base. Nobody can type the numbers in by hand.",
   },
   {
-    title: "Copy in one tap",
+    title: "The same set in one tap",
     text: "Buy the same Coinbase tokenized stocks in the same proportions, from $10, straight into your own wallet.",
   },
   {
@@ -27,7 +27,7 @@ export default function Home() {
             See what a creator really holds. Buy the same stocks.
           </h1>
           <p className="mt-4 text-lg leading-relaxed text-zinc-300">
-            A creator&apos;s stock index, read straight from their wallet. No copy trading: you sign every buy and every
+            A creator&apos;s stock index, read straight from their wallet. Nothing is automatic: you sign every buy and every
             sell yourself.
           </p>
         </section>
