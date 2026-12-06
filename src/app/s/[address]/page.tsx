@@ -52,7 +52,7 @@ async function ShelfView({ params }: { params: Promise<{ address: string }> }) {
     <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:grid-rows-[auto_1fr] lg:items-start">
       <Profile owner={owner} shelf={shelf} />
       {shelf.positions.length > 0 && (
-        <aside className="lg:sticky lg:top-6 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto lg:rounded-2xl">
+        <aside className="lg:col-start-2 lg:row-span-2 lg:row-start-1">
           <TradePanel owner={owner} buyable={buyable} />
         </aside>
       )}
@@ -90,11 +90,11 @@ function Profile({ owner, shelf }: { owner: Address; shelf: Shelf }) {
         </a>
       </div>
 
-      <p className="mt-6 text-sm text-zinc-500">Stocks on this shelf</p>
+      <p className="mt-6 text-sm text-zinc-500">This creator holds</p>
       <p className="text-4xl font-semibold tracking-tight tabular-nums">{usd(shelf.stocksUsd)}</p>
       <p className="mt-1 text-sm text-zinc-600">
-        {shelf.positions.length} {shelf.positions.length === 1 ? "company" : "companies"}
-        {cash.length > 0 && <> · also holds {cash.map((o) => `${usd(o.usd)} in ${o.symbol}`).join(" and ")}</>}
+        in stocks of {shelf.positions.length} {shelf.positions.length === 1 ? "company" : "companies"}
+        {cash.length > 0 && <>, plus {cash.map((o) => `${usd(o.usd)} in ${o.symbol}`).join(" and ")}</>}
       </p>
       <p className="mt-1 text-xs text-zinc-500">The creator cannot fake these numbers: they are read from the chain.</p>
 

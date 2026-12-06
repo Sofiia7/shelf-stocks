@@ -22,6 +22,9 @@ export class TradeError extends Error {}
 export type Line = {
   token: Address;
   symbol: string;
+  /** Company name and logo, so the buyer sees "Apple Inc." and not only a ticker. */
+  name: string;
+  iconUrl?: string;
   usdc: string;
   expectedOut: string;
   minOut: string;
@@ -41,7 +44,7 @@ export type BuyResult = {
   skipped: string[];
   marketOpen: boolean;
   thin: string[];
-  /** Rough network fee in USD from the simulated gas, null when unknown. Paid by the buyer in ETH. */
+  /** Rough network fee in USD from the simulated gas, null when unknown. The wallet pays it in ETH or USDC. */
   networkFeeUsd: number | null;
 };
 
@@ -124,6 +127,8 @@ export async function buildBuy(p: { owner: Address; buyer: Address; amountUsdc: 
         return {
           token: b.token,
           symbol: pos.token.symbol,
+          name: pos.token.name,
+          iconUrl: pos.token.iconUrl,
           usdc: b.swap!.amountIn.toString(),
           expectedOut: b.swap!.amountOut.toString(),
           minOut: minOut.toString(),
@@ -146,7 +151,7 @@ export async function buildBuy(p: { owner: Address; buyer: Address; amountUsdc: 
 
 export type SellResult = {
   calls: BuyResult["calls"];
-  lines: { symbol: string; shares: number; expectedUsdc: string }[];
+  lines: { symbol: string; name: string; shares: number; expectedUsdc: string }[];
   skipped: string[];
   simulatedUsdc: string;
   networkFeeUsd: number | null;
@@ -175,6 +180,7 @@ export async function buildSell(p: { owner: Address; seller: Address; slippageBp
     parts.push({ token: pos.token.address, swap });
     lines.push({
       symbol: pos.token.symbol,
+      name: pos.token.name,
       shares: Number(formatUnits(amount, pos.token.decimals)) * pos.token.multiplier,
       expectedUsdc: formatUnits(swap.amountOut, 6),
     });
