@@ -28,7 +28,8 @@ export function tradeGuard(req: NextRequest): NextResponse | null {
   if (tradingBlocked(country, region)) {
     return NextResponse.json({ error: "Tokenized stocks are not available in your country." }, { status: 451 });
   }
-  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
+  // Vercel sets x-real-ip to the caller's address itself; x-forwarded-for is only a fallback for other hosts.
+  const ip = req.headers.get("x-real-ip") || req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
   if (tooMany(ip)) return NextResponse.json({ error: "Too many requests, wait a minute." }, { status: 429 });
   return null;
 }
