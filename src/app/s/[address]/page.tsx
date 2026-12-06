@@ -3,6 +3,7 @@ import { io } from "next/cache";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { SiteFooter, SiteHeader } from "@/app/site-header";
+import { getCreator, type Creator } from "@/lib/ethos";
 import type { Address } from "@/lib/math";
 import { readShelf, type Position, type Shelf } from "@/lib/shelf";
 import { minBuyUsd } from "@/lib/trade";
@@ -43,12 +44,12 @@ async function ShelfView({ params }: { params: Promise<{ address: string }> }) {
   if (!ADDRESS.test(address)) notFound();
   const owner = address.toLowerCase() as Address;
   await io(); // the shelf is read live from Base on every request, never baked into the static shell
-  const shelf = await readShelf([owner]);
+  const [shelf, creator] = await Promise.all([readShelf([owner]), getCreator(owner)]);
   const buyable = shelf.positions.filter((p) => p.buyable).length;
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:grid-rows-[auto_1fr] lg:items-start">
-      <Intro owner={owner} shelf={shelf} minUsd={minBuyUsd()} />
+      <Intro owner={owner} creator={creator} shelf={shelf} minUsd={minBuyUsd()} />
       {shelf.positions.length > 0 && (
         <aside className="lg:col-start-2 lg:row-span-2 lg:row-start-1">
           <TradePanel owner={owner} buyable={buyable} />
@@ -60,19 +61,23 @@ async function ShelfView({ params }: { params: Promise<{ address: string }> }) {
 }
 
 /** The first screen: whose stocks these are, which ones, why they can be trusted, and what to do here. */
-function Intro({ owner, shelf, minUsd }: { owner: Address; shelf: Shelf; minUsd: number }) {
+function Intro({
+  owner,
+  creator,
+  shelf,
+  minUsd,
+}: {
+  owner: Address;
+  creator: Creator | null;
+  shelf: Shelf;
+  minUsd: number;
+}) {
   const n = shelf.positions.length;
   const top = shelf.positions.slice(0, TOP);
   const more = n - top.length;
   return (
     <section className="rounded-2xl border border-zinc-800 bg-zinc-900 p-6 shadow-none sm:p-8 lg:col-start-1">
-      <div className="flex items-center gap-3">
-        <span className="h-10 w-10 shrink-0 rounded-full" style={{ background: avatar(owner) }} aria-hidden="true" />
-        <div className="min-w-0">
-          <p className="eyebrow text-zinc-400">Creator&apos;s portfolio</p>
-          <p className="truncate font-mono text-xs text-zinc-400">wallet {short(owner)}</p>
-        </div>
-      </div>
+      <CreatorBadge owner={owner} creator={creator} />
 
       {n === 0 ? (
         <h1 className="mt-6 text-2xl font-semibold tracking-tight sm:text-3xl">This creator holds no stocks right now.</h1>
@@ -136,6 +141,50 @@ function Intro({ owner, shelf, minUsd }: { owner: Address; shelf: Shelf; minUsd:
         </a>
       </p>
     </section>
+  );
+}
+
+/** Who the creator is: name, avatar and X account from Ethos when the wallet is linked, otherwise just the wallet. */
+function CreatorBadge({ owner, creator }: { owner: Address; creator: Creator | null }) {
+  return (
+    <div className="flex items-center gap-3">
+      {creator?.avatarUrl ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={creator.avatarUrl}
+          alt=""
+          width={44}
+          height={44}
+          referrerPolicy="no-referrer"
+          className="h-11 w-11 shrink-0 rounded-full bg-zinc-800 object-cover ring-1 ring-white/10"
+        />
+      ) : (
+        <span className="h-11 w-11 shrink-0 rounded-full" style={{ background: avatar(owner) }} aria-hidden="true" />
+      )}
+      <div className="min-w-0">
+        <p className="eyebrow text-zinc-400">Creator&apos;s portfolio</p>
+        <p className="truncate text-lg font-semibold leading-tight">{creator?.name ?? short(owner)}</p>
+        <p className="flex flex-wrap items-center gap-x-2 text-xs text-zinc-400">
+          {creator?.x && (
+            <a
+              className="font-medium text-zinc-200 hover:text-white"
+              href={`https://x.com/${creator.x}`}
+              target="_blank"
+              rel="noreferrer"
+            >
+              @{creator.x} on X ↗
+            </a>
+          )}
+          {creator?.profileUrl && (
+            <a className="hover:text-white" href={creator.profileUrl} target="_blank" rel="noreferrer">
+              linked via Ethos
+            </a>
+          )}
+          {creator && <span className="font-mono">wallet {short(owner)}</span>}
+          {!creator && <span>No public profile is linked to this wallet.</span>}
+        </p>
+      </div>
+    </div>
   );
 }
 
