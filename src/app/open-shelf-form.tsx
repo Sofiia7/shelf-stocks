@@ -10,7 +10,7 @@ export function OpenShelfForm() {
 
   return (
     <form
-      className="mt-10 flex gap-2"
+      className="mt-3 flex flex-col gap-2 sm:flex-row"
       onSubmit={(e) => {
         e.preventDefault();
         if (valid) router.push(`/s/${value.trim().toLowerCase()}`);
@@ -21,12 +21,12 @@ export function OpenShelfForm() {
         onChange={(e) => setValue(e.target.value)}
         placeholder="Wallet address, 0x..."
         aria-label="Wallet address"
-        className="min-w-0 flex-1 rounded-lg border border-zinc-300 px-3 py-2 font-mono text-sm"
+        className="min-w-0 flex-1 rounded-xl border border-zinc-300 px-4 py-3 font-mono text-sm outline-none focus:border-[#0052ff] focus:ring-2 focus:ring-blue-100"
       />
       <button
         type="submit"
         disabled={!valid}
-        className="rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-40"
+        className="rounded-xl bg-[#0052ff] px-5 py-3 text-sm font-semibold text-white hover:bg-[#0045d8] disabled:bg-zinc-200 disabled:text-zinc-500"
       >
         Open shelf
       </button>
