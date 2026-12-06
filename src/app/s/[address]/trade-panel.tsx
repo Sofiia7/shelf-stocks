@@ -70,10 +70,10 @@ function Panel({ owner, buyable }: { owner: Hex; buyable: number }) {
 
   return (
     <section className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm">
-      <h2 className="text-xl font-semibold tracking-tight">Copy this shelf</h2>
+      <h2 className="text-xl font-semibold tracking-tight">Buy the same stocks</h2>
       <p className="mt-1 text-sm leading-relaxed text-zinc-600">
-        Choose any amount from ${minUsd}. You get the same stocks in the same proportions, scaled to your amount, straight
-        into your own wallet.
+        Any amount from ${minUsd}. It is split across the same stocks in the same proportions and lands in your own
+        wallet.
       </p>
       <div className="mt-5">{body}</div>
     </section>
