@@ -11,7 +11,7 @@ import type { BuyResult, SellResult } from "@/lib/trade";
 import { DATA_SUFFIX } from "@/lib/wagmi";
 
 type Hex = `0x${string}`;
-type TradeStatus = { paused: boolean; blocked: boolean; ready: boolean };
+type TradeStatus = { paused: boolean; blocked: boolean; ready: boolean; minUsd: number };
 
 const QUOTE_TTL_MS = 60_000;
 const SLIPPAGES = [50, 100, 200, 300];
@@ -32,6 +32,7 @@ function Panel({ owner, buyable }: { owner: Hex; buyable: number }) {
   const { address, isConnected } = useConnection();
   const disconnect = useDisconnect();
   const [slippageBps, setSlippageBps] = useState(100);
+  const minUsd = status.data?.minUsd ?? 10;
 
   let body: ReactNode;
   if (status.data?.blocked) {
@@ -59,7 +60,14 @@ function Panel({ owner, buyable }: { owner: Hex; buyable: number }) {
             Disconnect
           </button>
         </p>
-        <BuyForm owner={owner} buyer={address} buyable={buyable} slippageBps={slippageBps} setSlippageBps={setSlippageBps} />
+        <BuyForm
+          owner={owner}
+          buyer={address}
+          buyable={buyable}
+          minUsd={minUsd}
+          slippageBps={slippageBps}
+          setSlippageBps={setSlippageBps}
+        />
         <SellBox owner={owner} seller={address} slippageBps={slippageBps} />
       </>
     );
@@ -69,7 +77,7 @@ function Panel({ owner, buyable }: { owner: Hex; buyable: number }) {
     <section className="mt-8 rounded-xl border border-zinc-200 p-5">
       <h2 className="text-lg font-semibold">Buy this shelf</h2>
       <p className="mt-1 text-sm text-zinc-600">
-        The same stocks in the same proportions, from $10. They go straight to your own wallet; Shelf never holds your
+        The same stocks in the same proportions, from ${minUsd}. They go straight to your own wallet; Shelf never holds your
         money.
       </p>
       <div className="mt-4">{body}</div>
@@ -106,6 +114,7 @@ function BuyForm(p: {
   owner: Hex;
   buyer: Hex;
   buyable: number;
+  minUsd: number;
   slippageBps: number;
   setSlippageBps: (v: number) => void;
 }) {
@@ -123,7 +132,7 @@ function BuyForm(p: {
   const now = useNow(preview.isPending || Boolean(preview.data));
 
   const units = toUsdcUnits(amount);
-  const tooSmall = units !== null && units < 10_000_000n;
+  const tooSmall = units !== null && units < BigInt(p.minUsd) * 1_000_000n;
   const canPreview = units !== null && !tooSmall && agreed && !preview.isPending && !send.isPending;
   const stale = preview.data && preparedAt > 0 && now - preparedAt > QUOTE_TTL_MS;
 
@@ -199,7 +208,7 @@ function BuyForm(p: {
           </select>
         </label>
       </div>
-      {tooSmall && <p className="mt-2 text-sm text-red-700">The minimum is $10.</p>}
+      {tooSmall && <p className="mt-2 text-sm text-red-700">The minimum is ${p.minUsd}.</p>}
       {units === null && amount !== "" && <p className="mt-2 text-sm text-red-700">Type an amount like 10 or 25.50.</p>}
 
       <label className="mt-4 flex items-start gap-2 text-sm text-zinc-700">

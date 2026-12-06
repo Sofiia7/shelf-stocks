@@ -10,7 +10,11 @@ import { simulateBatch } from "./simulate";
 
 export const AUTHOR_FEE_BPS = 25;
 export const APP_FEE_BPS = 25;
-export const MIN_BUY_USDC = 10_000_000n; // $10
+/** Smallest purchase in whole dollars: $10, or MIN_BUY_USD (at least $1) for a cheap local test. */
+export function minBuyUsd(): number {
+  const v = Number(process.env.MIN_BUY_USD);
+  return Number.isFinite(v) && v >= 1 ? Math.floor(v) : 10;
+}
 export const MAX_SLIPPAGE_BPS = 500; // 5%
 
 export class TradeError extends Error {}
@@ -64,7 +68,8 @@ function appFeeAddress(): Address {
 }
 
 export async function buildBuy(p: { owner: Address; buyer: Address; amountUsdc: bigint; slippageBps: number }): Promise<BuyResult> {
-  if (p.amountUsdc < MIN_BUY_USDC) throw new TradeError("the minimum is $10");
+  const min = minBuyUsd();
+  if (p.amountUsdc < BigInt(min) * 1_000_000n) throw new TradeError(`the minimum is $${min}`);
   if (!(p.slippageBps >= 10 && p.slippageBps <= MAX_SLIPPAGE_BPS)) throw new TradeError("slippage must be 0.1-5%");
   const feeTo = appFeeAddress();
 
