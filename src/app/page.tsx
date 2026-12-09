@@ -1,5 +1,6 @@
 import { OpenShelfForm } from "./open-shelf-form";
 import { SiteFooter, SiteHeader } from "./site-header";
+import { minBuyUsd } from "@/lib/trade";
 
 const POINTS = [
   {
@@ -8,7 +9,7 @@ const POINTS = [
   },
   {
     title: "The same set in one tap",
-    text: "Buy the same Coinbase tokenized stocks in the same proportions, from $10, straight into your own wallet.",
+    text: `Buy the same Coinbase tokenized stocks in the same proportions, from $${minBuyUsd()}, straight into your own wallet.`,
   },
   {
     title: "Fair and visible",

@@ -10,10 +10,10 @@ import { simulateBatch } from "./simulate";
 
 export const AUTHOR_FEE_BPS = 25;
 export const APP_FEE_BPS = 25;
-/** Smallest purchase in whole dollars: $10, or MIN_BUY_USD (at least $1) for a cheap local test. */
+/** Smallest purchase in whole dollars: $2, or MIN_BUY_USD (at least $1). */
 export function minBuyUsd(): number {
   const v = Number(process.env.MIN_BUY_USD);
-  return Number.isFinite(v) && v >= 1 ? Math.floor(v) : 10;
+  return Number.isFinite(v) && v >= 1 ? Math.floor(v) : 2;
 }
 export const MAX_SLIPPAGE_BPS = 500; // 5%
 

@@ -46,7 +46,7 @@ Open http://localhost:3000 and paste any Base address that holds tokenized stock
 | `NEXT_PUBLIC_BUILDER_CODE` | Base Builder Code attached to every batch. |
 | `BASE_RPC_URL` | Base node with `eth_simulateV1`. Default: publicnode. |
 | `TRADING_PAUSED` | `true` stops all quotes. |
-| `MIN_BUY_USD` | Minimum purchase in dollars. Default 10. |
+| `MIN_BUY_USD` | Minimum purchase in dollars. Default 2. |
 
 ```bash
 npm test          # unit tests (vitest)
