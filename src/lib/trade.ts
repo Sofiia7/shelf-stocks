@@ -6,7 +6,7 @@ import { usMarketOpen } from "./market";
 import { planPurchase, type Address } from "./math";
 import { marketPrices, WETH } from "./prices";
 import { readShelf } from "./shelf";
-import { simulateBatch } from "./simulate";
+import { simulateBatch, type Simulation } from "./simulate";
 
 export const AUTHOR_FEE_BPS = 25;
 export const APP_FEE_BPS = 25;
@@ -93,15 +93,20 @@ export async function buildBuy(p: { owner: Address; buyer: Address; amountUsdc: 
     });
     if (plan.swaps.length === 0) throw new TradeError("nothing on this shelf can be bought right now");
 
+    const route = async (token: Address, usdc: bigint): Promise<BuiltSwap | null> => {
+      const quote = await getRoute(USDC, token, usdc).catch(() => null);
+      const swap = quote ? await buildRoute(quote.routeSummary, p.buyer, p.buyer, p.slippageBps) : null;
+      if (!swap || swap.amountIn !== usdc) {
+        console.warn("buy route failed", token, usdc.toString(), quote ? "build" : "quote", swap?.amountIn?.toString());
+        return null;
+      }
+      return swap;
+    };
+
     const built: { token: Address; swap: BuiltSwap | null }[] = [];
     for (const s of plan.swaps) {
       // Sequential on purpose: KyberSwap rate-limits bursts.
-      const quote = await getRoute(USDC, s.token, s.usdc).catch(() => null);
-      const swap = quote ? await buildRoute(quote.routeSummary, p.buyer, p.buyer, p.slippageBps) : null;
-      if (!swap || swap.amountIn !== s.usdc) {
-        console.warn("buy route failed", s.token, s.usdc.toString(), quote ? "build" : "quote", swap?.amountIn?.toString());
-      }
-      built.push({ token: s.token, swap: swap && swap.amountIn === s.usdc ? swap : null });
+      built.push({ token: s.token, swap: await route(s.token, s.usdc) });
     }
     const failed = built.filter((b) => !b.swap).map((b) => b.token);
     if (failed.length > 0) {
@@ -109,15 +114,35 @@ export async function buildBuy(p: { owner: Address; buyer: Address; amountUsdc: 
       continue;
     }
 
-    const swaps = built.map((b) => b.swap!);
-    const calls = assembleBuyCalls({ swaps, authorFee: plan.authorFee, appFee: plan.appFee, author: p.owner, appFeeAddress: feeTo });
+    const assemble = () =>
+      assembleBuyCalls({ swaps: built.map((b) => b.swap!), authorFee: plan.authorFee, appFee: plan.appFee, author: p.owner, appFeeAddress: feeTo });
+    const watch = built.map((b) => ({ token: b.token, holder: p.buyer }));
+    const failedSwap = (s: Simulation) => (!s.ok && s.failedCall >= 1 && s.failedCall <= built.length ? s.failedCall - 1 : -1);
 
     // Dry run on a Base node before the buyer signs anything.
-    const sim = await simulateBatch(p.buyer, calls, built.map((b) => ({ token: b.token, holder: p.buyer })));
+    let calls = assemble();
+    let sim = await simulateBatch(p.buyer, calls, watch);
+    let bad = failedSwap(sim);
+    if (bad >= 0) {
+      // The first quotes can go stale while the later ones are fetched: give the failing swap one fresh route.
+      const fresh = await route(built[bad].token, built[bad].swap!.amountIn);
+      if (fresh) {
+        built[bad] = { token: built[bad].token, swap: fresh };
+        calls = assemble();
+        sim = await simulateBatch(p.buyer, calls, watch);
+        bad = failedSwap(sim);
+      }
+      if (bad >= 0 && built.length > 1) {
+        // Still failing: leave that stock unbought (the buyer sees it before signing) and plan again.
+        console.warn("buy simulation failed, skipping", byToken.get(built[bad].token)?.token.symbol, !sim.ok && sim.reason);
+        unbuyable.add(built[bad].token);
+        continue;
+      }
+    }
     if (!sim.ok) {
-      const what = sim.failedCall === 0 ? "USDC approval" : sim.failedCall <= swaps.length ? `swap into ${byToken.get(built[sim.failedCall - 1].token)?.token.symbol}` : "fee transfer";
+      const what = sim.failedCall === 0 ? "USDC approval" : sim.failedCall <= built.length ? `swap into ${byToken.get(built[sim.failedCall - 1].token)?.token.symbol}` : "fee transfer";
       console.warn("buy simulation failed", what, sim.reason);
-      throw new TradeError(`the purchase would fail at the ${what}; nothing was sent. Try again or lower the amount.`);
+      throw new TradeError(`the purchase would fail at the ${what}; nothing was sent. Try again in a minute.`);
     }
     return {
       calls: serialize(calls),
